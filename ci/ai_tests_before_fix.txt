@@ -1,0 +1,8 @@
+        # NaN compares False with everything, so naive range checks let it through
+>       with pytest.raises(ValidationError):
+E       Failed: DID NOT RAISE ValidationError
+
+tests/test_registration_ai_generated.py:38: Failed
+=========================== short test summary info ============================
+FAILED tests/test_registration_ai_generated.py::test_marks_nan_is_rejected - ...
+1 failed, 60 passed in 0.05s

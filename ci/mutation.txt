@@ -1,0 +1,12 @@
+age lower bound 16->15             baseline=survived baseline+AI=KILLED
+age upper bound 30->31             baseline=survived baseline+AI=KILLED
+marks upper bound 1100->1101       baseline=survived baseline+AI=KILLED
+marks lower bound <0 -> <=0        baseline=survived baseline+AI=KILLED
+NaN check removed                  baseline=survived baseline+AI=KILLED
+bool accepted as age               baseline=survived baseline+AI=survived
+bool accepted as marks             baseline=survived baseline+AI=KILLED
+phone regex loosened               baseline=survived baseline+AI=KILLED
+name min length 2->1               baseline=survived baseline+AI=KILLED
+email not lower-cased              baseline=KILLED   baseline+AI=KILLED
+
+Mutation score: baseline 1/10 (10%)  baseline+AI 9/10 (90%)

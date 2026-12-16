@@ -1,0 +1,21 @@
+
+[A: good release] blue-green  -> success (green is now stable)
+   - green health check: PASS after 2 attempt(s)
+   - traffic switched blue -> green
+   requests=122  failed=0  rollback_after_switch=None
+
+[B: broken release (fails at startup)] blue-green  -> aborted before switch (traffic never left blue)
+   - green health check: FAIL after 12 attempt(s)
+   requests=78  failed=0  rollback_after_switch=None
+
+[C: latent fault (fails 2 s after start)] blue-green  -> rolled back
+   - green health check: PASS after 2 attempt(s)
+   - traffic switched blue -> green
+   - post-switch monitor: 3 failed checks -> AUTOMATIC ROLLBACK to blue
+   requests=73  failed=12  rollback_after_switch=2.52
+
+[D: broken release, traditional deploy] traditional in-place  -> pipeline reported SUCCESS (no health gate)
+   requests=106  failed=96  rollback_after_switch=None
+
+[E: latent fault, traditional deploy] traditional in-place  -> pipeline reported SUCCESS (no health gate)
+   requests=107  failed=59  rollback_after_switch=None
