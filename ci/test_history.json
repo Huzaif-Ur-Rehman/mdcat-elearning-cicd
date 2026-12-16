@@ -1,0 +1,22 @@
+{
+  "tests/test_api.py": {
+    "runs": 55,
+    "failures": 0
+  },
+  "tests/test_fees.py": {
+    "runs": 44,
+    "failures": 0
+  },
+  "tests/test_quiz.py": {
+    "runs": 44,
+    "failures": 0
+  },
+  "tests/test_registration.py": {
+    "runs": 110,
+    "failures": 1
+  },
+  "tests/test_registration_ai_generated.py": {
+    "runs": 671,
+    "failures": 11
+  }
+}

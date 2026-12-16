@@ -1,0 +1,52 @@
+[
+  {
+    "mutant": "age lower bound 16->15",
+    "killed_by_baseline": false,
+    "killed_by_baseline_plus_ai": true
+  },
+  {
+    "mutant": "age upper bound 30->31",
+    "killed_by_baseline": false,
+    "killed_by_baseline_plus_ai": true
+  },
+  {
+    "mutant": "marks upper bound 1100->1101",
+    "killed_by_baseline": false,
+    "killed_by_baseline_plus_ai": true
+  },
+  {
+    "mutant": "marks lower bound <0 -> <=0",
+    "killed_by_baseline": false,
+    "killed_by_baseline_plus_ai": true
+  },
+  {
+    "mutant": "NaN check removed",
+    "killed_by_baseline": false,
+    "killed_by_baseline_plus_ai": true
+  },
+  {
+    "mutant": "bool accepted as age",
+    "killed_by_baseline": false,
+    "killed_by_baseline_plus_ai": false
+  },
+  {
+    "mutant": "bool accepted as marks",
+    "killed_by_baseline": false,
+    "killed_by_baseline_plus_ai": true
+  },
+  {
+    "mutant": "phone regex loosened",
+    "killed_by_baseline": false,
+    "killed_by_baseline_plus_ai": true
+  },
+  {
+    "mutant": "name min length 2->1",
+    "killed_by_baseline": false,
+    "killed_by_baseline_plus_ai": true
+  },
+  {
+    "mutant": "email not lower-cased",
+    "killed_by_baseline": true,
+    "killed_by_baseline_plus_ai": true
+  }
+]
