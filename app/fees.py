@@ -14,4 +14,3 @@ def compute_fee(plan, discount_percent=0, late_days=0):
     base = PLANS[plan] * (1 - discount_percent / 100)
     late_rate = min((late_days // 7) * LATE_FEE_PER_WEEK, LATE_FEE_CAP)
     return round(base * (1 + late_rate), 2)
-# docstring tweak
