@@ -1,5 +1,6 @@
 """Flask entry point. APP_VERSION / BROKEN env vars let the lab simulate releases."""
 import os
+import time
 from flask import Flask, jsonify, request
 from app.registration import (StudentRepository, ValidationError,
                               DuplicateStudentError)
@@ -12,6 +13,13 @@ def create_app():
     repo = StudentRepository()
     version = os.environ.get("APP_VERSION", "1.0.0")
     broken = os.environ.get("BROKEN") == "1"
+    degrade_after = float(os.environ.get("DEGRADE_AFTER", 0))  # simulate a latent fault
+    started = time.time()
+
+    @app.before_request
+    def latent_fault():
+        if broken or (degrade_after and time.time() - started > degrade_after):
+            return jsonify(error="internal error", version=version), 500
 
     @app.get("/health")
     def health():

@@ -1,0 +1,23 @@
+[
+  {
+    "changed": "app/registration.py",
+    "full_tests": 84,
+    "full_s": 1.15,
+    "selected_tests": 76,
+    "selected_s": 1.12
+  },
+  {
+    "changed": "app/fees.py",
+    "full_tests": 84,
+    "full_s": 1.17,
+    "selected_tests": 9,
+    "selected_s": 1.12
+  },
+  {
+    "changed": "app/quiz.py",
+    "full_tests": 84,
+    "full_s": 1.18,
+    "selected_tests": 9,
+    "selected_s": 1.12
+  }
+]

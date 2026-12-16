@@ -1,0 +1,7 @@
+services:
+  blue:
+    image: mdcat-elearning:${STABLE_TAG:-stable}
+    ports: ["5001:5000"]
+  green:
+    image: mdcat-elearning:${CANDIDATE_TAG:-candidate}
+    ports: ["5002:5000"]

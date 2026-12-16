@@ -1,0 +1,56 @@
+name: AI-Enhanced CI/CD
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  schedule:
+    - cron: "0 2 * * *"          # nightly: full regression + refresh failure history
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }              # need HEAD~1 for the diff
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Build check (compile + import)
+        run: python -m compileall app && python -c "from app.main import create_app; create_app()"
+      - name: Intelligent test prioritisation
+        id: select
+        run: python ci/prioritize_tests.py | tee select.txt
+      - name: Run prioritised tests (nightly = full suite)
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            RECORD_HISTORY=1 pytest -q --cov=app --cov-report=xml --cov-fail-under=80
+          else
+            pytest -q $(grep ^SELECTED= select.txt | cut -d= -f2-) --cov=app --cov-report=xml
+          fi
+      - uses: actions/upload-artifact@v4
+        with: { name: coverage, path: coverage.xml }
+
+  risk-assessment:
+    needs: build-test
+    runs-on: ubuntu-latest
+    outputs:
+      level: ${{ steps.risk.outputs.level }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - id: risk
+        env: { ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}" }
+        run: |
+          python ci/deploy_risk.py 1.0 85 | tee risk.txt
+          echo "level=$(grep risk_level risk.txt | cut -d'"' -f4)" >> $GITHUB_OUTPUT
+
+  docker-staging:
+    needs: risk-assessment
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging                        # HIGH risk => required reviewer approval here
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t mdcat-elearning:${{ github.sha }} .
+      - name: Blue-Green deploy + health gate + auto rollback
+        run: ci/deploy.sh ${{ github.sha }}
