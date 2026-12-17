@@ -69,7 +69,7 @@ jobs:
         with: { python-version: "3.12" }
       - run: docker build -t mdcat-elearning:${{ github.sha }} .
       - name: Blue-Green deploy + health gate + auto rollback
-        run: ci/deploy.sh ${{ github.sha }}
+        run: bash ci/deploy.sh ${{ github.sha }}
       - name: Record deployment outcome (feeds the next risk assessment)
         if: always()
         run: python ci/record_deploy.py "${GITHUB_SHA::7}" "${{ job.status }}"
