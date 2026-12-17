@@ -1,2 +1,0 @@
-FROM mdcat-elearning:v1
-ENV BROKEN=1
