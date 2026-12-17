@@ -1,0 +1,191 @@
+Smart MDCAT E-Learning - local lab demo   (python 3.15.3)
+
+==============================================================================
+  1. Automated tests (PyTest)    [Task 2B]
+==============================================================================
+$ python -m pytest -q -p no:cacheprovider
+........................................................................ [ 79%]
+...................                                                      [100%]
+91 passed in 0.74s
+--> OK (1.6s)
+
+==============================================================================
+  2. Test coverage    [Task 2 / evidence for Task 4]
+==============================================================================
+$ python -m pytest -q -p no:cacheprovider --cov=app --cov-report=term-missing --cov-report=xml
+........................................................................ [ 79%]
+...................                                                      [100%]
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.15.3-final-0 _______________
+
+Name                  Stmts   Miss  Cover   Missing
+---------------------------------------------------
+app\__init__.py           0      0   100%
+app\fees.py              13      2    85%   11, 13
+app\main.py              57      9    84%   22, 27, 40-41, 53-54, 62-63, 70
+app\quiz.py              22      4    82%   42, 47, 50, 59
+app\registration.py      62      2    97%   89-90
+---------------------------------------------------
+TOTAL                   154     17    89%
+Coverage XML written to file coverage.xml
+91 passed in 0.83s
+--> OK (2.0s)
+$ python ci/coverage_pct.py coverage.xml
+89.0
+--> OK (0.1s)
+
+==============================================================================
+  3. Run the real application and call its API    [Student Registration + Fee Management]
+==============================================================================
+GET  /health
+    -> HTTP 200 (expected 200) OK
+    {"status":"ok","students":0,"version":"1.0.0"}
+GET  /api/fee?plan=basic&late_days=14  (expect 5200)
+    -> HTTP 200 (expected 200) OK
+    {"amount":5200.0}
+GET  /api/fee?plan=premium&discount=25 (expect 9000)
+    -> HTTP 200 (expected 200) OK
+    {"amount":9000.0}
+GET  /api/quiz?subjects=biology,physics&n=3
+    -> HTTP 200 (expected 200) OK
+    {"questions":[{"q":"Quantity of matter in a body?","subject":"physics"},{"q":"Powerhouse of the cell?","subject":"biology"},{"q":"Molecule that carries genetic information?","subject":"biology"}]}
+POST /api/register  (valid student)
+    -> HTTP 201 (expected 201) OK
+    {"age":19,"email":"sara@example.com","fsc_marks":1000,"name":"Sara Ahmed","phone":"03111234567","registered_on":"2026-12-17","student_id":1}
+POST /api/register  (same email again -> duplicate)
+    -> HTTP 409 (expected 409) OK
+    {"error":"Email already registered"}
+POST /api/register  (age 5 -> invalid)
+    -> HTTP 400 (expected 400) OK
+    {"error":"Age must be between 16 and 30"}
+POST /api/register  (JSON list instead of object)
+    -> HTTP 400 (expected 400) OK
+    {"error":"JSON object expected"}
+
+==============================================================================
+  4. Intelligent test prioritisation    [Task 2D]
+==============================================================================
+$ python ci/prioritize_tests.py --changed app/fees.py
+Changed: ['app/fees.py']
+  RUN     100 tests\test_fees.py                            imports changed module
+  RUN      50 tests\test_api.py                             depends on changed module
+  SKIP      0 tests\test_quiz.py                            unaffected
+  SKIP      0 tests\test_registration.py                    unaffected
+  SKIP      0 tests\test_registration_ai_generated.py       unaffected
+SELECTED=tests\test_fees.py tests\test_api.py
+--> OK (0.1s)
+
+$ python ci/prioritize_tests.py --changed app/registration.py
+Changed: ['app/registration.py']
+  RUN     100 tests\test_registration.py                    imports changed module
+  RUN     100 tests\test_registration_ai_generated.py       imports changed module
+  RUN      50 tests\test_api.py                             depends on changed module
+  SKIP      0 tests\test_fees.py                            unaffected
+  SKIP      0 tests\test_quiz.py                            unaffected
+SELECTED=tests\test_registration.py tests\test_registration_ai_generated.py tests\test_api.py
+--> OK (0.1s)
+
+$ python ci/prioritize_tests.py --changed app/quiz.py
+Changed: ['app/quiz.py']
+  RUN     100 tests\test_quiz.py                            imports changed module
+  RUN      50 tests\test_api.py                             depends on changed module
+  SKIP      0 tests\test_fees.py                            unaffected
+  SKIP      0 tests\test_registration.py                    unaffected
+  SKIP      0 tests\test_registration_ai_generated.py       unaffected
+SELECTED=tests\test_quiz.py tests\test_api.py
+--> OK (0.1s)
+
+
+==============================================================================
+  5. AI-generated tests validated by mutation testing    [Task 2C]
+==============================================================================
+$ python ci/mutation_check.py
+age lower bound 16->15             baseline=survived baseline+AI=KILLED
+age upper bound 30->31             baseline=survived baseline+AI=KILLED
+marks upper bound 1100->1101       baseline=survived baseline+AI=KILLED
+marks lower bound <0 -> <=0        baseline=survived baseline+AI=KILLED
+NaN check removed                  baseline=survived baseline+AI=KILLED
+bool accepted as age               baseline=survived baseline+AI=survived
+bool accepted as marks             baseline=survived baseline+AI=KILLED
+phone regex loosened               baseline=survived baseline+AI=KILLED
+name min length 2->1               baseline=survived baseline+AI=KILLED
+email not lower-cased              baseline=KILLED   baseline+AI=KILLED
+
+Mutation score: baseline 1/10 (10%)  baseline+AI 9/10 (90%)
+--> OK (15.1s)
+
+==============================================================================
+  6. Full suite vs prioritised suite (measured)    [Task 4 evidence]
+==============================================================================
+$ python ci/benchmark_tests.py
+changed module           full(tests/s)    prioritised(tests/s)  time saved
+app/registration.py         91 / 1.32s              81 / 1.27s          4%
+app/fees.py                 91 / 1.35s              13 / 1.25s          7%
+app/quiz.py                 91 / 1.51s              15 / 1.38s          9%
+--> OK (81.0s)
+
+==============================================================================
+  7. Blue-Green deployment: health checks + automatic rollback (real app processes)    [Task 3.4-3.6]
+==============================================================================
+$ python ci/deploy_sim.py
+
+[A: good release] blue-green  -> success (green is now stable)
+   - green health check: PASS after 1 attempt(s)
+   - traffic switched blue -> green
+   requests=105  failed=0  rollback_after_switch=None
+
+[B: broken release (fails at startup)] blue-green  -> aborted before switch (traffic never left blue)
+   - green health check: FAIL after 12 attempt(s)
+   requests=79  failed=0  rollback_after_switch=None
+
+[C: latent fault (fails 2 s after start)] blue-green  -> rolled back
+   - green health check: PASS after 1 attempt(s)
+   - traffic switched blue -> green
+   - post-switch monitor: 3 failed checks -> AUTOMATIC ROLLBACK to blue
+   requests=62  failed=11  rollback_after_switch=2.65
+
+[D: broken release, traditional deploy] traditional in-place  -> pipeline reported SUCCESS (no health gate)
+   requests=74  failed=67  rollback_after_switch=None
+
+[E: latent fault, traditional deploy] traditional in-place  -> pipeline reported SUCCESS (no health gate)
+   requests=77  failed=42  rollback_after_switch=None
+--> OK (30.9s)
+(results also saved in ci/deploy_results.json)
+
+==============================================================================
+  8. AI-assisted deployment risk assessment    [Task 3.3]
+==============================================================================
+$ python ci/deploy_risk.py 1.0 89.0
+{
+  "files": 4,
+  "lines": 2,
+  "config_change": false,
+  "test_pass_rate": 1.0,
+  "coverage": 89.0,
+  "past_failure_rate": 0.6666666666666666,
+  "risk_score": 30.8,
+  "risk_level": "MEDIUM",
+  "strategy": "Blue-Green, extended post-switch soak monitoring"
+}
+LLM review: (LLM review skipped: no ANTHROPIC_API_KEY set)
+--> OK (0.5s)
+(LLM text review needs ANTHROPIC_API_KEY; the weighted risk model above ran without it)
+
+==============================================================================
+  SUMMARY    []
+==============================================================================
+  [PASS]  PyTest suite
+  [PASS]  Coverage
+  [PASS]  Coverage export
+  [PASS]  Live API
+  [PASS]  Prioritise: app/fees.py
+  [PASS]  Prioritise: app/registration.py
+  [PASS]  Prioritise: app/quiz.py
+  [PASS]  Mutation testing
+  [PASS]  Benchmark
+  [PASS]  Deployment simulation
+  [PASS]  Risk assessment
+
+All steps passed - you are ready to push to GitHub.
+
+Full output saved to: D:\SE 7th sem courses\Software Cnstruction and Development\Coding\mdcat-elearning\local_demo_output.txt

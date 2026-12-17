@@ -1,6 +1,6 @@
 """Tiny mutation test: inject known bugs, see which suite catches them.
 Used to VALIDATE the AI-generated tests with evidence, not opinion."""
-import subprocess, sys, shutil, pathlib, json
+import subprocess, sys, shutil, pathlib, json, os
 
 SRC = pathlib.Path("app/registration.py")
 MUTANTS = [
@@ -11,7 +11,7 @@ MUTANTS = [
     ("NaN check removed",           "math.isnan(marks) or ", ""),
     ("bool accepted as age",        "isinstance(age, bool) or ", ""),
     ("bool accepted as marks",      "isinstance(marks, bool) or ", ""),
-    ("phone regex loosened",        r"03\d{9}|\+923\d{9}", r"03\d{8,10}|\+923\d{9}"),
+    ("phone regex loosened",        r"03[0-9]{9}|\+923[0-9]{9}", r"03[0-9]{8,10}|\+923[0-9]{9}"),
     ("name min length 2->1",        r"{1,49}", r"{0,49}"),
     ("email not lower-cased",       "email.strip().lower()", "email.strip()"),
 ]
@@ -20,8 +20,9 @@ AI = ["tests/test_registration_ai_generated.py"]
 
 
 def run(files):
-    return subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", *files],
-                          capture_output=True).returncode != 0   # True = killed
+    env = {k: v for k, v in os.environ.items() if k != "RECORD_HISTORY"}  # mutants are NOT real failures
+    return subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *files],
+                          capture_output=True, env=env).returncode != 0   # True = killed
 
 
 orig = SRC.read_text()

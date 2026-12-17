@@ -1,7 +1,7 @@
 name: AI-Enhanced CI/CD
 on:
   push:
-    branches: [main, develop]
+    branches: [main, master, develop]
   pull_request:
   schedule:
     - cron: "0 2 * * *"          # nightly: full regression + refresh failure history
@@ -9,6 +9,8 @@ on:
 jobs:
   build-test:
     runs-on: ubuntu-latest
+    outputs:
+      coverage: ${{ steps.metrics.outputs.coverage }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 2 }              # need HEAD~1 for the diff
@@ -23,12 +25,19 @@ jobs:
       - name: Run prioritised tests (nightly = full suite)
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            RECORD_HISTORY=1 pytest -q --cov=app --cov-report=xml --cov-fail-under=80
+            RECORD_HISTORY=1 python -m pytest -q --cov=app --cov-report=xml --cov-fail-under=80
           else
-            pytest -q $(grep ^SELECTED= select.txt | cut -d= -f2-) --cov=app --cov-report=xml
+            python -m pytest -q $(grep ^SELECTED= select.txt | cut -d= -f2-) --cov=app --cov-report=xml
           fi
+      - name: Export real coverage for the AI risk model
+        id: metrics
+        run: echo "coverage=$(python ci/coverage_pct.py coverage.xml)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with: { name: coverage, path: coverage.xml }
+      - name: Keep nightly failure history (download it and commit it to learn from it)
+        if: github.event_name == 'schedule'
+        uses: actions/upload-artifact@v4
+        with: { name: test-history, path: ci/test_history.json }
 
   risk-assessment:
     needs: build-test
@@ -38,19 +47,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 2 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
       - id: risk
         env: { ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}" }
         run: |
-          python ci/deploy_risk.py 1.0 85 | tee risk.txt
-          echo "level=$(grep risk_level risk.txt | cut -d'"' -f4)" >> $GITHUB_OUTPUT
+          # pass rate is 1.0 because this job only runs when every test passed;
+          # coverage is the REAL value measured by the build-test job
+          python ci/deploy_risk.py 1.0 ${{ needs.build-test.outputs.coverage }} | tee risk.txt
+          echo "level=$(grep '"risk_level"' risk.txt | head -1 | cut -d'"' -f4)" >> "$GITHUB_OUTPUT"
 
   docker-staging:
     needs: risk-assessment
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    environment: staging                        # HIGH risk => required reviewer approval here
+    # HIGH risk => a different environment whose required reviewers must approve first
+    environment: ${{ needs.risk-assessment.outputs.level == 'HIGH' && 'staging-approval' || 'staging' }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
       - run: docker build -t mdcat-elearning:${{ github.sha }} .
       - name: Blue-Green deploy + health gate + auto rollback
         run: ci/deploy.sh ${{ github.sha }}
+      - name: Record deployment outcome (feeds the next risk assessment)
+        if: always()
+        run: python ci/record_deploy.py "${GITHUB_SHA::7}" "${{ job.status }}"
+      - name: Keep deployment history
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: deploy-history, path: ci/deploy_history.json }

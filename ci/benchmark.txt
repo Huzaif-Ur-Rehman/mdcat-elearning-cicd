@@ -1,4 +1,4 @@
 changed module           full(tests/s)    prioritised(tests/s)  time saved
-app/registration.py         84 / 1.15s              76 / 1.12s          3%
-app/fees.py                 84 / 1.17s               9 / 1.12s          4%
-app/quiz.py                 84 / 1.18s               9 / 1.12s          5%
+app/registration.py         91 / 0.39s              81 / 0.39s          0%
+app/fees.py                 91 / 0.38s              13 / 0.34s         11%
+app/quiz.py                 91 / 0.41s              15 / 0.37s         10%

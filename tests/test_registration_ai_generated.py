@@ -105,3 +105,8 @@ def test_failed_registration_does_not_consume_id_or_store():
         r.register(**{**GOOD, "age": 99})
     s = r.register(**GOOD)
     assert s.student_id == 1 and r.count() == 1
+
+
+def test_phone_rejects_non_ascii_digits():
+    with pytest.raises(ValidationError):
+        validate_phone("03" + "\u0660" * 9)       # Arabic-Indic zeros

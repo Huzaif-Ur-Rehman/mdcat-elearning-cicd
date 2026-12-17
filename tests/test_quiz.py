@@ -17,3 +17,13 @@ def test_unknown_subject():
 
 def test_score_all_correct():
     assert score_test(["a", "b"], ["a", "b"]) == 100.0
+
+
+def test_questions_in_one_test_are_distinct():
+    qs = [q for _, q, _ in generate_test(["biology", "physics"], 12, seed=3)]
+    assert len(qs) == len(set(qs))
+
+
+def test_score_empty_key_rejected():
+    with pytest.raises(ValueError):
+        score_test([], [])

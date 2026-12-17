@@ -46,7 +46,10 @@ def llm_review(summary):
                        "deployment risks and one mitigation each:\n" + json.dumps(summary)}]}).encode()
     req = urllib.request.Request("https://api.anthropic.com/v1/messages", body, {
         "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
-    return json.load(urllib.request.urlopen(req, timeout=30))["content"][0]["text"]
+    try:
+        return json.load(urllib.request.urlopen(req, timeout=30))["content"][0]["text"]
+    except Exception as e:                      # an LLM outage must never break the pipeline
+        return f"(LLM review unavailable: {type(e).__name__})"
 
 
 def past_failure_rate():

@@ -1,0 +1,2 @@
+FROM mdcat-elearning:v1
+ENV DEGRADE_AFTER=20

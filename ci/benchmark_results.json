@@ -1,23 +1,23 @@
 [
   {
     "changed": "app/registration.py",
-    "full_tests": 84,
-    "full_s": 1.15,
-    "selected_tests": 76,
-    "selected_s": 1.12
+    "full_tests": 91,
+    "full_s": 1.32,
+    "selected_tests": 81,
+    "selected_s": 1.27
   },
   {
     "changed": "app/fees.py",
-    "full_tests": 84,
-    "full_s": 1.17,
-    "selected_tests": 9,
-    "selected_s": 1.12
+    "full_tests": 91,
+    "full_s": 1.35,
+    "selected_tests": 13,
+    "selected_s": 1.25
   },
   {
     "changed": "app/quiz.py",
-    "full_tests": 84,
-    "full_s": 1.18,
-    "selected_tests": 9,
-    "selected_s": 1.12
+    "full_tests": 91,
+    "full_s": 1.51,
+    "selected_tests": 15,
+    "selected_s": 1.38
   }
 ]

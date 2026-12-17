@@ -29,7 +29,9 @@ def create_app():
 
     @app.post("/api/register")
     def register():
-        data = request.get_json(silent=True) or {}
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify(error="JSON object expected"), 400
         try:
             s = repo.register(data.get("name"), data.get("email"), data.get("phone"),
                               data.get("fsc_marks"), data.get("age"))
@@ -42,9 +44,12 @@ def create_app():
     @app.get("/api/fee")
     def fee():
         try:
-            amount = compute_fee(request.args.get("plan", ""),
-                                 float(request.args.get("discount", 0)),
-                                 int(request.args.get("late_days", 0)))
+            discount = float(request.args.get("discount", 0))
+            late_days = int(request.args.get("late_days", 0))
+        except ValueError:
+            return jsonify(error="discount must be a number and late_days an integer"), 400
+        try:
+            amount = compute_fee(request.args.get("plan", ""), discount, late_days)
         except ValueError as e:
             return jsonify(error=str(e)), 400
         return jsonify(amount=amount)
@@ -53,7 +58,7 @@ def create_app():
     def quiz():
         try:
             subjects = request.args.get("subjects", "").split(",")
-            items = generate_test(subjects, int(request.args.get("n", 5)), seed=1)
+            items = generate_test(subjects, int(request.args.get("n", 5)), seed=request.args.get("seed", type=int))
         except ValueError as e:
             return jsonify(error=str(e)), 400
         return jsonify(questions=[{"subject": s, "q": q} for s, q, _ in items])

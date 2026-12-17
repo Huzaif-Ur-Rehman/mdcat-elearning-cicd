@@ -5,7 +5,7 @@ from dataclasses import dataclass, field, asdict
 from datetime import date
 
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
-PHONE_RE = re.compile(r"^(03\d{9}|\+923\d{9})$")
+PHONE_RE = re.compile(r"^(03[0-9]{9}|\+923[0-9]{9})$")
 NAME_RE = re.compile(r"^[A-Za-z][A-Za-z .'-]{1,49}$")
 MAX_FSC_MARKS = 1100
 
